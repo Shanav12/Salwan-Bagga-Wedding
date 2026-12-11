@@ -1,31 +1,41 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 
-const ROOMMATE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbw1UO_plMZ2L9ZPOjHAlFLiwreeZz3x8OI0fAVZW1LYwtB3JqBRYlkOLBecgVHOMWHt/exec";
-const SHEET_VIEW_URL = "https://docs.google.com/spreadsheets/d/16KI6iI3DC5gqxOGhdz-8ZvM_5mI2U3T139zV3OAzACA/edit?usp=sharing";
-
+const ROOMMATE_SHEETS_URL =
+  "https://script.google.com/macros/s/AKfycbw1UO_plMZ2L9ZPOjHAlFLiwreeZz3x8OI0fAVZW1LYwtB3JqBRYlkOLBecgVHOMWHt/exec";
+const SHEET_VIEW_URL =
+  "https://docs.google.com/spreadsheets/d/16KI6iI3DC5gqxOGhdz-8ZvM_5mI2U3T139zV3OAzACA/edit?usp=sharing";
 
 const Divider = ({ large = false }) => (
   <div className="flex items-center justify-center gap-2 md:gap-3">
-    <span className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`} />
-    <span className={`text-[#991D00] ${large ? "text-2xl md:text-3xl" : "text-sm md:text-base"}`}>
+    <span
+      className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`}
+    />
+    <span
+      className={`text-[#991D00] ${large ? "text-2xl md:text-3xl" : "text-sm md:text-base"}`}
+    >
       {large ? "♥" : "✦"}
     </span>
-    <span className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`} />
+    <span
+      className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`}
+    />
   </div>
 );
 
 const inputClass =
   "w-full border border-[#691700]/30 rounded-lg px-4 py-2.5 font-prata text-sm text-[#1a1a1a] bg-[#fdfbf7] focus:outline-none focus:border-[#691700]";
 
-const labelClass = "block font-prata text-xs uppercase tracking-widest text-[#5a5a5a] mb-1.5";
+const labelClass =
+  "block font-prata text-xs uppercase tracking-widest text-[#5a5a5a] mb-1.5";
 
 const Select = ({ value, onChange, options, placeholder }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
@@ -44,8 +54,14 @@ const Select = ({ value, onChange, options, placeholder }) => {
         {selected || placeholder}
         <svg
           className={`text-[#691700] transition-transform duration-200 flex-shrink-0 ${open ? "rotate-180" : ""}`}
-          width="14" height="14" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -56,7 +72,10 @@ const Select = ({ value, onChange, options, placeholder }) => {
           {options.map((o) => (
             <li
               key={o}
-              onClick={() => { onChange(o); setOpen(false); }}
+              onClick={() => {
+                onChange(o);
+                setOpen(false);
+              }}
               className={`px-4 py-2.5 font-prata text-sm cursor-pointer transition-colors hover:bg-[#f0e8e0] ${
                 value === o ? "text-[#691700] bg-[#f5ede5]" : "text-[#1a1a1a]"
               }`}
@@ -83,14 +102,21 @@ export default function RoommateForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const set = (field) => (e) =>
+    setForm((f) => ({ ...f, [field]: e.target.value }));
   const setVal = (field) => (val) => setForm((f) => ({ ...f, [field]: val }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!form.name.trim() || !form.phone.trim() || !form.peopleHave || !form.peopleCount || !form.side) {
+    if (
+      !form.name.trim() ||
+      !form.phone.trim() ||
+      !form.peopleHave ||
+      !form.peopleCount ||
+      !form.side
+    ) {
       setError("Please fill out all required fields.");
       return;
     }
@@ -151,13 +177,19 @@ export default function RoommateForm() {
               View Roommate List
             </a>
             <div className="mt-6">
-              <Link to="/" className="font-prata text-md text-[#5a5a5a] underline hover:text-[#691700] transition-colors">
+              <Link
+                to="/"
+                className="font-prata text-md text-[#5a5a5a] underline hover:text-[#691700] transition-colors"
+              >
                 Back to Homepage
               </Link>
             </div>
           </section>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-6 bg-[#f5f2ee]/80 rounded-xl border border-[#691700]/30 px-6 py-8 md:px-10 md:py-10">
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-6 bg-[#f5f2ee]/80 rounded-xl border border-[#691700]/30 px-6 py-8 md:px-10 md:py-10"
+          >
             <div>
               <label className={labelClass}>Your Name</label>
               <input
@@ -191,7 +223,9 @@ export default function RoommateForm() {
             </div>
 
             <div>
-              <label className={labelClass}>Number of People You're Looking For</label>
+              <label className={labelClass}>
+                Number of People You're Looking For
+              </label>
               <Select
                 value={form.peopleCount}
                 onChange={setVal("peopleCount")}
@@ -204,7 +238,10 @@ export default function RoommateForm() {
               <label className={labelClass}>Wedding Side</label>
               <div className="flex gap-6 mt-1">
                 {["Salwan", "Bagga"].map((side) => (
-                  <label key={side} className="flex items-center gap-2.5 cursor-pointer font-prata text-sm text-[#1a1a1a]">
+                  <label
+                    key={side}
+                    className="flex items-center gap-2.5 cursor-pointer font-prata text-sm text-[#1a1a1a]"
+                  >
                     <input
                       type="radio"
                       name="side"
@@ -234,7 +271,9 @@ export default function RoommateForm() {
             </div>
 
             {error && (
-              <p className="font-prata text-sm text-red-700 text-center">{error}</p>
+              <p className="font-prata text-sm text-red-700 text-center">
+                {error}
+              </p>
             )}
 
             <div className="text-center">

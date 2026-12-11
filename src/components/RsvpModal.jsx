@@ -2,9 +2,7 @@ import PhoneInput from "react-phone-number-input";
 import { useState } from "react";
 import "react-phone-number-input/style.css";
 import {
-  EVENTS,
   EVENT_DAYS_RSVP,
-  HOTEL_URL,
   NAME_ROLES,
   toTitleCase,
 } from "../weddingConstants";
@@ -19,10 +17,11 @@ const PrimaryButton = ({ onClick, disabled, children, className = "" }) => (
   </button>
 );
 
-const SecondaryButton = ({ onClick, children, className = "" }) => (
+const SecondaryButton = ({ onClick, children, className = "", disabled }) => (
   <button
     onClick={onClick}
-    className={`font-prata text-[#691700] border border-[#691700]/30 px-3 py-2 rounded-lg transition-all duration-200 hover:border-[#691700] cursor-pointer ${className}`}
+    disabled={disabled}
+    className={`font-prata text-[#691700] border border-[#691700]/30 px-3 py-2 rounded-lg transition-all duration-200 hover:border-[#691700] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
   >
     {children}
   </button>
@@ -128,7 +127,13 @@ export const ModalStep1 = ({
   </>
 );
 
-export const ModalStep2 = ({ firstName, lastName, onModify, onClose }) => {
+export const ModalStep2 = ({
+  firstName,
+  lastName,
+  declined = false,
+  onModify,
+  onClose,
+}) => {
   const fullKey = `${firstName.trim()} ${lastName.trim()}`.toLowerCase();
   const displayName = NAME_ROLES[fullKey] ?? toTitleCase(firstName);
   return (
@@ -139,22 +144,15 @@ export const ModalStep2 = ({ firstName, lastName, onModify, onClose }) => {
       <div className="font-prata text-[#5a5a5a] text-sm md:text-base text-center leading-relaxed space-y-3">
         <p>Hi {displayName}! We already have your RSVP on file.</p>
         <p>
-          Click below to book your hotel, or modify your response if anything
-          has changed.
+          {declined
+            ? "We're sorry you can't make it. If anything has changed, you can modify your response below."
+            : "You can modify your response below if anything has changed."}
         </p>
       </div>
       <div className="flex flex-col gap-3 w-full">
-        <PrimaryButton
-          onClick={() =>
-            window.open(HOTEL_URL, "_blank", "noopener,noreferrer")
-          }
-          className="w-full"
-        >
-          Book Hotel
-        </PrimaryButton>
-        <SecondaryButton onClick={onModify} className="w-full">
+        <PrimaryButton onClick={onModify} className="w-2/3 self-center">
           Modify RSVP
-        </SecondaryButton>
+        </PrimaryButton>
         <button
           onClick={onClose}
           className="w-full font-prata text-sm text-[#888] px-3 py-1 cursor-pointer hover:text-[#691700] transition-colors"
@@ -355,29 +353,77 @@ export const ModalDraftResume = ({
   );
 };
 
-export const ModalConfirmation = ({ onClose }) => (
+export const ModalAttending = ({
+  error,
+  submitting,
+  onYes,
+  onNo,
+  onClose,
+}) => (
+  <>
+    <h3 className="font-prata text-2xl text-[#691700] text-center">RSVP</h3>
+    <p className="font-prata text-[#5a5a5a] text-base text-center leading-relaxed">
+      Will you be attending the wedding?
+    </p>
+    {error && (
+      <p className="font-prata text-[#691700] text-sm text-center">{error}</p>
+    )}
+    <div className="flex gap-3 w-full">
+      <SecondaryButton
+        onClick={onNo}
+        disabled={submitting}
+        className="flex-1"
+      >
+        No
+      </SecondaryButton>
+      <PrimaryButton onClick={onYes} disabled={submitting} className="flex-1">
+        Yes
+      </PrimaryButton>
+    </div>
+    <button
+      onClick={onClose}
+      className="font-prata text-base text-[#5a5a5a] px-3 py-1 cursor-pointer hover:text-[#691700] transition-colors"
+    >
+      Cancel
+    </button>
+  </>
+);
+
+export const ModalDeclined = ({ onClose }) => (
+  <>
+    <h3 className="font-prata text-2xl text-[#691700] text-center">
+      We&apos;ll Miss You!
+    </h3>
+    <p className="font-prata text-[#5a5a5a] text-sm md:text-base text-center leading-relaxed">
+      Sorry to hear that you can&apos;t make it!
+    </p>
+    <p className="font-prata text-[#5a5a5a] text-sm md:text-base text-center leading-relaxed">
+      If anything does change, you can come back in the future and modify your RSVP.
+    </p>
+    <p className="font-prata text-[#5a5a5a] text-sm md:text-base text-center leading-relaxed">
+      Thanks!
+    </p>
+    <PrimaryButton onClick={onClose} className="w-1/2">
+      Close
+    </PrimaryButton>
+  </>
+);
+
+export const ModalConfirmation =({ onClose }) => (
   <>
     <h3 className="font-prata text-2xl text-[#691700] text-center">
       Thank You!
     </h3>
-    <div className="font-prata text-center leading-relaxed space-y-2">
+    <div className="font-prata text-center leading-relaxed space-y-4">
       <p className="text-[#5a5a5a] text-sm md:text-base">
-        Your RSVP has been received. You can come back and modify it.
+        Your RSVP has been received.
       </p>
-      <p className="text-[#5a5a5a] text-md opacity-80">
-        We can&apos;t wait to celebrate with you!
+      <p className="text-[#5a5a5a] text-sm md:text-base">
+        You can come back and modify it if needed, we can&apos;t wait to celebrate with you!
       </p>
     </div>
-    <div className="flex gap-3 w-full">
-      <SecondaryButton onClick={onClose} className="flex-1">
-        Close
-      </SecondaryButton>
-      <PrimaryButton
-        onClick={() => window.open(HOTEL_URL, "_blank", "noopener,noreferrer")}
-        className="flex-1"
-      >
-        Book Hotel
-      </PrimaryButton>
-    </div>
+    <PrimaryButton onClick={onClose} className="w-1/2">
+      Close
+    </PrimaryButton>
   </>
 );

@@ -27,7 +27,11 @@ const ScrollToTop = () => {
 const AppContent = () => {
   const { pathname } = useLocation();
   const [scrollHidesControls, setScrollHidesControls] = useState(false);
-  const showPlay = pathname !== "/" && pathname !== "/roommates" && pathname !== "/guests" && !scrollHidesControls;
+  const showPlay =
+    pathname !== "/" &&
+    pathname !== "/roommates" &&
+    pathname !== "/guests" &&
+    !scrollHidesControls;
   const showNav = pathname !== "/roommates" && pathname !== "/guests";
 
   useEffect(() => {

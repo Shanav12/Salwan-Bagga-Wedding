@@ -14,7 +14,10 @@ function guestId(firstName, lastName) {
   return crypto.subtle
     .digest("SHA-256", new TextEncoder().encode(seed))
     .then((buf) => {
-      const suffix = String(new DataView(buf).getUint32(0) % 1e8).padStart(8, "0");
+      const suffix = String(new DataView(buf).getUint32(0) % 1e8).padStart(
+        8,
+        "0",
+      );
       return `${firstName}${lastName}-${suffix}`;
     });
 }

@@ -21,8 +21,14 @@ import { db } from "../firebase_config";
 export async function generateGuestId(firstName, lastName, parentGuestId = "") {
   const slug = `${firstName.trim().toLowerCase()}${lastName.trim().toLowerCase()}`;
   const seed = `wedding2026_${slug}_${parentGuestId}`;
-  const buffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seed));
-  const suffix = String(new DataView(buffer).getUint32(0) % 1e8).padStart(8, "0");
+  const buffer = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(seed),
+  );
+  const suffix = String(new DataView(buffer).getUint32(0) % 1e8).padStart(
+    8,
+    "0",
+  );
   return `${slug}-${suffix}`;
 }
 

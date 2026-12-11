@@ -28,7 +28,7 @@ The official wedding website for **Ambika Salwan & Sahil Bagga**. Built with Rea
 | Routing            | React Router v7 (hash-based, for GitHub Pages compatibility) |
 | Backend / DB       | Firebase Firestore                                           |
 | RSVP notifications | Google Apps Script webhook → Google Sheets                   |
-| Deployment         | GitHub Pages                                    |
+| Deployment         | GitHub Pages                                                 |
 | Testing            | Vitest + React Testing Library                               |
 
 ---
@@ -39,7 +39,7 @@ The official wedding website for **Ambika Salwan & Sahil Bagga**. Built with Rea
 .
 ├── src/
 │   ├── api/
-│   │   ├── rsvp.js          # Firestore RSVP read/write + Google Sheets webhook
+│   │   ├── rsvp.js          # Firestore RSVP + Google Sheets webhook
 │   │   ├── gallery.js       # Gallery image fetching
 │   │   ├── quiz.js          # Quiz question fetching
 │   │   └── test/
@@ -85,6 +85,7 @@ The official wedding website for **Ambika Salwan & Sahil Bagga**. Built with Rea
 RSVPs are stored in **Firebase Firestore** with two collections:
 
 **`guests`** — pre-seeded list of invited guests:
+
 - `guestId` — UUID used as the foreign key across collections (distinct from the Firestore doc ID)
 
 - `firstName`, `lastName` (lowercase)

@@ -134,7 +134,9 @@ describe("lookupGuest", () => {
   });
 
   it("trims and lowercases inputs before querying", async () => {
-    mockGetDocs.mockResolvedValueOnce(makeSnap([makeDocSnap({ guestId: "g4" })]));
+    mockGetDocs.mockResolvedValueOnce(
+      makeSnap([makeDocSnap({ guestId: "g4" })]),
+    );
     await lookupGuest("  JOHN  ", "  DOE  ");
     expect(mockWhere).toHaveBeenCalledWith("firstName", "==", "john");
     expect(mockWhere).toHaveBeenCalledWith("lastName", "==", "doe");
@@ -226,10 +228,19 @@ describe("saveRsvps", () => {
   });
 
   it("spreads the original payload fields into the doc", async () => {
-    const rsvp = { guestId: "g1", firstName: "alice", lastName: "smith", dietary: "vegan" };
+    const rsvp = {
+      guestId: "g1",
+      firstName: "alice",
+      lastName: "smith",
+      dietary: "vegan",
+    };
     await saveRsvps([rsvp]);
     const [, data] = mockSetDoc.mock.calls[0];
-    expect(data).toMatchObject({ guestId: "g1", firstName: "alice", dietary: "vegan" });
+    expect(data).toMatchObject({
+      guestId: "g1",
+      firstName: "alice",
+      dietary: "vegan",
+    });
   });
 
   it("handles an empty array without calling setDoc", async () => {
@@ -248,7 +259,11 @@ describe("updateGuestPartyMembers", () => {
 
   it("calls updateDoc with the correct collection and doc id", async () => {
     await updateGuestPartyMembers("doc-abc", ["gid-1", "gid-2"]);
-    expect(mockDoc).toHaveBeenCalledWith(expect.anything(), "guests", "doc-abc");
+    expect(mockDoc).toHaveBeenCalledWith(
+      expect.anything(),
+      "guests",
+      "doc-abc",
+    );
   });
 
   it("sets partyMemberIds to the provided array", async () => {
@@ -346,9 +361,7 @@ describe("upsertGuestForMember", () => {
   });
 
   it("returns null when existing doc has no guestId field", async () => {
-    mockGetDocs.mockResolvedValueOnce(
-      makeSnap([{ data: () => ({}) }]),
-    );
+    mockGetDocs.mockResolvedValueOnce(makeSnap([{ data: () => ({}) }]));
     const result = await upsertGuestForMember("Jane", "Doe", 2, "parent-1");
     expect(result).toBeNull();
   });

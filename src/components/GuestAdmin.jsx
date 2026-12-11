@@ -3,11 +3,17 @@ import { addGuest } from "../api/guests";
 
 const Divider = ({ large = false }) => (
   <div className="flex items-center justify-center gap-2 md:gap-3">
-    <span className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`} />
-    <span className={`text-[#991D00] ${large ? "text-2xl md:text-3xl" : "text-sm md:text-base"}`}>
+    <span
+      className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`}
+    />
+    <span
+      className={`text-[#991D00] ${large ? "text-2xl md:text-3xl" : "text-sm md:text-base"}`}
+    >
       {large ? "♥" : "✦"}
     </span>
-    <span className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`} />
+    <span
+      className={`h-px bg-[#691700] ${large ? "w-12 md:w-16" : "w-8 md:w-12"}`}
+    />
   </div>
 );
 
@@ -21,7 +27,9 @@ const Select = ({ value, onChange, options, placeholder }) => {
   const ref = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
@@ -38,8 +46,14 @@ const Select = ({ value, onChange, options, placeholder }) => {
         {value || placeholder}
         <svg
           className={`text-[#691700] transition-transform duration-200 flex-shrink-0 ${open ? "rotate-180" : ""}`}
-          width="14" height="14" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -49,7 +63,10 @@ const Select = ({ value, onChange, options, placeholder }) => {
           {options.map((o) => (
             <li
               key={o}
-              onClick={() => { onChange(o); setOpen(false); }}
+              onClick={() => {
+                onChange(o);
+                setOpen(false);
+              }}
               className={`px-4 py-2.5 font-prata text-sm cursor-pointer transition-colors hover:bg-[#f0e8e0] ${
                 value === o ? "text-[#691700] bg-[#f5ede5]" : "text-[#1a1a1a]"
               }`}
@@ -70,7 +87,8 @@ function AddGuestForm({ onAdd }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const set = (field) => (e) =>
+    setForm((f) => ({ ...f, [field]: e.target.value }));
   const setVal = (field) => (val) => setForm((f) => ({ ...f, [field]: val }));
 
   async function handleSubmit(e) {
@@ -96,16 +114,32 @@ function AddGuestForm({ onAdd }) {
       onSubmit={handleSubmit}
       className="flex flex-col gap-6 bg-[#f5f2ee]/80 rounded-xl border border-[#691700]/30 px-6 py-8 md:px-10 md:py-10"
     >
-      <h2 className="font-prata text-2xl text-[#4a4a4a] text-center">Add a Guest</h2>
+      <h2 className="font-prata text-2xl text-[#4a4a4a] text-center">
+        Add a Guest
+      </h2>
 
       <div>
         <label className={labelClass}>First Name</label>
-        <input required type="text" placeholder="e.g. ambika" value={form.firstName} onChange={set("firstName")} className={inputClass} />
+        <input
+          required
+          type="text"
+          placeholder="e.g. ambika"
+          value={form.firstName}
+          onChange={set("firstName")}
+          className={inputClass}
+        />
       </div>
 
       <div>
         <label className={labelClass}>Last Name</label>
-        <input required type="text" placeholder="e.g. salwan" value={form.lastName} onChange={set("lastName")} className={inputClass} />
+        <input
+          required
+          type="text"
+          placeholder="e.g. salwan"
+          value={form.lastName}
+          onChange={set("lastName")}
+          className={inputClass}
+        />
       </div>
 
       <div>
@@ -118,7 +152,9 @@ function AddGuestForm({ onAdd }) {
         />
       </div>
 
-      {error && <p className="font-prata text-sm text-red-700 text-center">{error}</p>}
+      {error && (
+        <p className="font-prata text-sm text-red-700 text-center">{error}</p>
+      )}
 
       <div className="text-center">
         <button
@@ -153,13 +189,17 @@ export default function GuestAdmin() {
   return (
     <div className="min-h-full bg-[#faf0e6] pt-14 pb-10 px-4">
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-5 py-3 rounded-lg shadow-lg text-sm font-prata ${toast.type === "error" ? "bg-red-800 text-white" : "bg-[#691700] text-white"}`}>
+        <div
+          className={`fixed top-4 right-4 z-50 px-5 py-3 rounded-lg shadow-lg text-sm font-prata ${toast.type === "error" ? "bg-red-800 text-white" : "bg-[#691700] text-white"}`}
+        >
           {toast.msg}
         </div>
       )}
 
       <div className="text-center mb-10">
-        <h1 className="font-prata text-5xl md:text-6xl text-[#4a4a4a] mb-4">Guest Admin</h1>
+        <h1 className="font-prata text-5xl md:text-6xl text-[#4a4a4a] mb-4">
+          Guest Admin
+        </h1>
         <Divider large />
         <p className="font-prata text-[#5a5a5a] text-sm md:text-base mt-6 max-w-md mx-auto leading-relaxed">
           Add guests to the wedding list.
