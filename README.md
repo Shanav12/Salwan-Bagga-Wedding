@@ -1,178 +1,234 @@
 # Salwan-Bagga Wedding Website
 
-The official wedding website for **Ambika Salwan & Sahil Bagga**. Built with React + Vite and deployed to GitHub Pages via a custom domain.
+The wedding website for **Ambika Salwan & Sahil Bagga**. It's a single-page React app, served from GitHub Pages on a custom domain. Firebase handles data, and Google Apps Script webhooks copy form submissions into Google Sheets.
 
 ---
 
-## Features
+## Contents
 
-| Page                  | Description                                                                     |
-| --------------------- | ------------------------------------------------------------------------------- |
-| **Home**              | Save-the-date card, countdown timer, and our story section.                     |
-| **Journey**           | Photo timeline of Ambika & Sahil's relationship story                           |
-| **Gallery**           | Photo gallery with full-screen lightbox                                         |
-| **Wedding Logistics** | Event schedule across all three days with times and venue locations             |
-| **Lineup**            | Wedding party profiles                                                          |
-| **Quiz**              | Interactive trivia game about the couple                                        |
-| **RSVP**              | Modal-based RSVP flow. guest lookup, per-event attendance, dietary restrictions |
-
----
-
-## Tech Stack
-
-| Layer              | Technology                                                   |
-| ------------------ | ------------------------------------------------------------ |
-| UI framework       | React 19                                                     |
-| Build tool         | Vite 7                                                       |
-| Styling            | Tailwind CSS 4                                               |
-| Routing            | React Router v7 (hash-based, for GitHub Pages compatibility) |
-| Backend / DB       | Firebase Firestore                                           |
-| RSVP notifications | Google Apps Script webhook → Google Sheets                   |
-| Deployment         | GitHub Pages                                                 |
-| Testing            | Vitest + React Testing Library                               |
+- [Pages and routes](#pages-and-routes)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Scripts](#scripts)
+- [Project structure](#project-structure)
+- [How the RSVP flow works](#how-the-rsvp-flow-works)
+- [Other backend integrations](#other-backend-integrations)
+- [Editing content](#editing-content)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Known gotchas](#known-gotchas)
 
 ---
 
-## Project Structure
+## Pages and routes
 
-```
-.
-├── src/
-│   ├── api/
-│   │   ├── rsvp.js          # Firestore RSVP + Google Sheets webhook
-│   │   ├── gallery.js       # Gallery image fetching
-│   │   ├── quiz.js          # Quiz question fetching
-│   │   └── test/
-│   │       └── rsvp.test.js
-│   ├── components/
-│   │   ├── Home.jsx         # Landing page with countdown
-│   │   ├── Journey.jsx      # Couple's story timeline
-│   │   ├── Gallery.jsx      # Photo gallery with lightbox
-│   │   ├── WeddingLogistics.jsx  # Schedule / venue info + RSVP modal host
-│   │   ├── Lineup.jsx       # Wedding party
-│   │   ├── Quiz.jsx         # Trivia game
-│   │   ├── RsvpModal.jsx    # Multi-step RSVP form steps
-│   │   ├── NavBar.jsx       # Top navigation
-│   │   ├── MusicPlayer.jsx  # Floating background music player
-│   │   ├── EventCard.jsx    # Reusable event card
-│   │   └── test/            # Component tests + helpers
-│   ├── contexts/
-│   │   ├── GalleryContext.jsx
-│   │   └── GalleryProvider.jsx
-│   ├── assets/              # Images, audio files
-│   ├── App.jsx              # Root component, routes, splash screen
-│   ├── firebase_config.js   # Firebase initialization
-│   ├── weddingConstants.js  # Event schedule, hotel URL, name-role map
-│   ├── main.jsx             # App entry point
-│   └── index.css
-├── docs/
-│   ├── rsvp-data-model.md   # Firestore schema documentation
-│   ├── rsvp-data-model.puml # PlantUML ERD source
-│   └── rsvp-data-model.png  # ERD diagram
-├── public/
-│   ├── CNAME                # Custom domain config for GitHub Pages
-│   └── heart.png
-├── index.html
-├── vite.config.js
-├── tailwind.config.js
-└── package.json
-```
+Routing uses `HashRouter`, so URLs look like `/#/journey`. GitHub Pages can't rewrite deep links, so hash routing avoids 404s on refresh. Routes are defined in [src/App.jsx](src/App.jsx).
+
+| Route                | Component          | Description                                                                          |
+| -------------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `/`                  | `Home`             | Save-the-date card, countdown to June 3, 2027                                        |
+| `/journey`           | `Journey`          | Photo timeline of the couple's story                                                 |
+| `/gallery`           | `Gallery`          | Photo gallery with lightbox; guests can upload photos                                |
+| `/lineup`            | `Lineup`           | Wedding party profiles                                                               |
+| `/wedding-logistics` | `WeddingLogistics` | Three-day schedule, venues, hotel link, dress code, and the **RSVP modal**           |
+| `/quiz`              | `Quiz`             | Trivia game about the couple, with a live leaderboard                                |
+| `/roommates`         | `RoommateForm`     | Hotel roommate finder. Not in the nav; shared by link. Hides nav and music controls  |
+| `/guests`            | `GuestAdmin`       | Admin screen to add or delete invited guests. Not in the nav; hides nav and music controls |
+
+Other app-wide behaviour in `App.jsx`:
+
+- A **splash screen** with the save-the-date image shows once per browser session (tracked with `sessionStorage`).
+- A floating **`MusicPlayer`** is mounted on every page. Its play button is hidden on `/` and on the unlisted pages.
+- `GalleryProvider` wraps the app, signs in to Firebase anonymously, and preloads gallery images.
 
 ---
 
-## RSVP System
+## Tech stack
 
-RSVPs are stored in **Firebase Firestore** with two collections:
-
-**`guests`** — pre-seeded list of invited guests:
-
-- `guestId` — UUID used as the foreign key across collections (distinct from the Firestore doc ID)
-
-- `firstName`, `lastName` (lowercase)
-- `phoneNumber` (optional, used to disambiguate guests with the same name)
-- `guestCount` — total party size including self
-- `partyMemberIds` — array of `guestId` values for each party member (`guestCount - 1` slots); `null` until their guest doc is created
-
-**`rsvps`** — one document per person (one per party member, including the party head):
-
-- `guestId` — references `guests.guestId`
-- `name` — lowercase full name of this party member
-- `submittedBy` — party head who filled out the form
-- `phoneNumber`, `dietaryRestrictions`
-- `events` — flat map of event keys → `true | false | null` (`null` valid in drafts only)
-- `submittedAt` — Firestore server timestamp
-- `isDraft` — `true` while navigating, `false` on final submit
-
-On final submission a fire-and-forget POST is sent to a **Google Apps Script** webhook that writes to a Google Sheet.
-
-See [`docs/rsvp-data-model.md`](docs/rsvp-data-model.md) for the full ERD and schema details.
-
-### Events
-
-| Key               | Label                | Date         | Time     | Venue             |
-| ----------------- | -------------------- | ------------ | -------- | ----------------- |
-| `haldi`           | Ganesh Pooja & Haldi | June 3 — Thu | 10:00 am | Retune Terrace    |
-| `sangeet`         | Sangeet              | June 3 — Thu | 5:30 pm  | Serenade Terrace  |
-| `baraat`          | Baraat               | June 4 — Fri | 3:00 pm  | —                 |
-| `weddingCeremony` | Wedding Ceremony     | June 4 — Fri | 4:00 pm  | Coda Gardens      |
-| `cocktailDinner`  | Cocktail & Dinner    | June 4 — Fri | 7:00 pm  | Moonlight Terrace |
-| `cocktailHour`    | Cocktail Hour        | June 5 — Sat | 6:00 pm  | Harmony Ballroom  |
-| `dinner`          | Dinner               | June 5 — Sat | 7:30 pm  | Harmony Ballroom  |
+| Layer         | Technology                                                       |
+| ------------- | ---------------------------------------------------------------- |
+| UI            | React 19                                                         |
+| Build         | Vite 7                                                           |
+| Styling       | Tailwind CSS 4 (via `@tailwindcss/vite`)                         |
+| Routing       | React Router v7 (`HashRouter`)                                   |
+| Data          | Firebase: Firestore (data), Storage (gallery uploads), Anonymous Auth |
+| Sheets sync   | Google Apps Script webhooks                                      |
+| Hosting       | GitHub Pages (`gh-pages` package + GitHub Actions), custom domain via `public/CNAME` |
+| Tests         | Vitest + React Testing Library (jsdom)                           |
+| Lint          | ESLint 9                                                         |
 
 ---
 
-## Prerequisites
+## Getting started
 
-- **Node.js 20+** (Node 22 recommended)
-
-To install Node 22 via nvm:
-
-```bash
-brew install nvm
-source ~/.bashrc
-nvm install 22
-nvm use 22
-node --version  # should print v22.x.x
-```
-
-## Getting Started
-
-1. **Clone the repo**
-
----
-
-## Development
+**Requirements:** Node 22 (CI uses 22; 20+ should work) and npm.
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:5173
 ```
 
-The app will be available at `http://localhost:5173`.
+The Firebase config lives in [src/firebase_config.js](src/firebase_config.js). It points at the production project, so **local dev reads and writes real data**. Firebase web API keys are not secrets (access is controlled by Firestore and Storage security rules). If you want an isolated environment, create your own Firebase project and swap in its config.
 
-## Available Scripts
+---
 
-Run all scripts from the `src/` directory.
+## Scripts
 
-| Script               | Description                                    |
-| -------------------- | ---------------------------------------------- |
-| `npm run dev`        | Start the Vite dev server with hot reload      |
-| `npm run build`      | Build the app for production (output: `dist/`) |
-| `npm run preview`    | Locally preview the production build           |
-| `npm run deploy`     | Build and deploy to GitHub Pages               |
-| `npm test`           | Run the test suite once                        |
-| `npm run test:watch` | Run tests in watch mode                        |
+Run these from the repo root.
+
+| Script               | What it does                                                  |
+| -------------------- | ------------------------------------------------------------- |
+| `npm run dev`        | Vite dev server with hot reload                               |
+| `npm run build`      | Production build into `dist/`                                 |
+| `npm run preview`    | Serve the production build locally                            |
+| `npm test`           | Run the test suite once                                       |
+| `npm run test:watch` | Run tests in watch mode                                       |
+| `npm run deploy`     | Build, then publish `dist/` to the `gh-pages` branch (see [Deployment](#deployment)) |
+
+---
+
+## Project structure
+
+```
+.
+├── .github/workflows/deploy.yml   # CI: deploy to GitHub Pages on push to main
+├── docs/
+│   ├── rsvp-data-model.md         # Firestore schema + ERD
+│   ├── rsvp-data-model.puml       # PlantUML source for the ERD
+│   └── rsvp-data-model.png
+├── public/
+│   ├── CNAME                      # Custom domain for GitHub Pages
+│   └── heart.png
+├── src/
+│   ├── api/                       # All Firebase / webhook access. No UI here.
+│   │   ├── rsvp.js                # Low-level Firestore ops for guests + rsvps, Sheets webhook
+│   │   ├── party.js               # RSVP business logic (party lookup, validation, save/submit)
+│   │   ├── guests.js              # Admin: list / add / delete guests
+│   │   ├── gallery.js             # Gallery fetch + upload (Storage + Firestore)
+│   │   ├── quiz.js                # Quiz score submission + live leaderboard
+│   │   └── test/rsvp.test.js
+│   ├── hooks/
+│   │   └── useRsvpFlow.js         # State machine for the RSVP modal
+│   ├── components/
+│   │   ├── Home, Journey, Gallery, Lineup, Quiz, WeddingLogistics, RoommateForm, GuestAdmin  # one per route
+│   │   ├── RsvpModal.jsx          # The RSVP dialog and its steps
+│   │   ├── EventCard.jsx          # Schedule card
+│   │   ├── NavBar.jsx, MusicPlayer.jsx, ChevronIcon.jsx
+│   │   └── test/                  # Component tests + rsvpTestHelpers.js
+│   ├── contexts/                  # GalleryContext + GalleryProvider
+│   ├── assets/                    # Images (webp/png) and music (mp3)
+│   ├── weddingConstants.js        # Event list, schedule, hotel URL, name→role map
+│   ├── types.js                   # JSDoc typedefs for Firestore documents
+│   ├── firebase_config.js         # Firebase init (exports db, auth, storage)
+│   ├── setup.js                   # Vitest setup (jest-dom)
+│   ├── App.jsx / main.jsx / *.css
+├── index.html
+├── vite.config.js                 # Vite + Vitest config
+├── tailwind.config.js
+└── eslint.config.js
+```
+
+**Layering rule of thumb:** components render, [src/hooks/useRsvpFlow.js](src/hooks/useRsvpFlow.js) holds RSVP UI state, [src/api/party.js](src/api/party.js) holds RSVP rules, and [src/api/rsvp.js](src/api/rsvp.js) is the only RSVP code that talks to Firestore.
+
+---
+
+## How the RSVP flow works
+
+The RSVP is a modal opened from `WeddingLogistics`. Each guest RSVPs for their whole party. The state machine in `useRsvpFlow` moves through these steps (the `STEP` enum in `party.js`):
+
+```
+NAME → ON_FILE → ATTENDING → EVENTS → DONE
+                     └──────→ DECLINED
+```
+
+1. **NAME** – the guest enters their first and last name. `findParty` looks them up in the `guests` collection (disambiguating duplicate names by phone number).
+2. **ON_FILE** – if they already RSVP'd or have a draft, their saved answers are loaded so they can review or edit.
+3. **ATTENDING** – "Are you coming?" Declining everyone goes to **DECLINED** and saves all events as `false`.
+4. **EVENTS** – per-person, per-event yes/no, plus dietary restrictions. Names of party members can be corrected here.
+5. **DONE** – final submit.
+
+Other behaviours:
+
+- **Drafts:** closing the modal midway (after confirming) saves progress with `isDraft: true`. Reopening resumes it. A final submit sets `isDraft: false` and requires every event to be answered.
+- **Unlisted guests:** someone not on the list can still RSVP; a guest doc is created for them, with up to `MAX_UNLISTED_PARTY` (2) people.
+- **Sheets notification:** on final submit, `notifyGoogleSheets` fires a fire-and-forget POST to an Apps Script webhook that appends to a Google Sheet. Failures don't block the RSVP.
+
+### Firestore data
+
+Two collections, both keyed by `guestId` (the document ID):
+
+- **`guests`**: the invite list. One doc per person, including party members. Fields: `firstName`, `lastName` (lowercase), `guestId`, `guestCount`, `partyMemberIds`, optional `phoneNumber`, optional `parentGuestId`.
+- **`rsvps`**: one doc per person (not per party). Fields: `guestId`, `name`, `submittedBy`, `phoneNumber`, `dietaryRestrictions`, `events`, `isDraft`, `submittedAt`.
+
+`guestId` is `{firstName}{lastName}-{8digits}`, a deterministic SHA-256 hash, so the same name always produces the same ID. See [docs/rsvp-data-model.md](docs/rsvp-data-model.md) for the ERD and the full field-by-field description. Typedefs are in [src/types.js](src/types.js).
+
+### Events
+
+Defined once in [src/weddingConstants.js](src/weddingConstants.js).
+
+| Key               | Event                | Date        | Time     | Venue             |
+| ----------------- | -------------------- | ----------- | -------- | ----------------- |
+| `haldi`           | Ganesh Pooja & Haldi | Thu, June 3 | 10:00 am | Retune Terrace    |
+| `sangeet`         | Sangeet              | Thu, June 3 | 5:30 pm  | Serenade Terrace  |
+| `baraat`          | Baraat               | Fri, June 4 | 3:00 pm  | —                 |
+| `weddingCeremony` | Wedding Ceremony     | Fri, June 4 | 4:00 pm  | Coda Gardens      |
+| `cocktailDinner`  | Cocktail & Dinner    | Fri, June 4 | 7:00 pm  | Moonlight Terrace |
+| `cocktailHour`    | Cocktail Hour        | Sat, June 5 | 6:00 pm  | Harmony Ballroom  |
+| `dinner`          | Dinner               | Sat, June 5 | 7:30 pm  | Harmony Ballroom  |
+
+---
+
+## Other backend integrations
+
+| Feature       | Where                                    | Backing service                                                                 |
+| ------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
+| Gallery       | `api/gallery.js`, `contexts/`            | Images upload to Firebase Storage; URLs are recorded in the `galleryPhotoURLs` Firestore collection and listed in upload order |
+| Quiz          | `api/quiz.js`                            | `quizleaderboard` collection, with a realtime `onSnapshot` subscription (top 100). One entry per name; a repeat submission overwrites the earlier score |
+| Roommates     | `components/RoommateForm.jsx`            | Posts to a separate Apps Script webhook; the form links to the shared Google Sheet |
+| Guest admin   | `api/guests.js`, `components/GuestAdmin.jsx` | Writes directly to `guests`. The `/guests` route is hidden but **not password-protected** in the client |
+
+---
+
+## Editing content
+
+| I want to change…                      | Edit                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| Event names, times, venues             | `EVENTS`, `EVENT_DAYS_RSVP`, `EVENT_DAYS` in `src/weddingConstants.js` (keep the `key`s in sync with Firestore data) |
+| Hotel booking link                     | `HOTEL_URL` in `src/weddingConstants.js`                             |
+| Lineup titles (Best Man, etc.)         | `NAME_ROLES` in `src/weddingConstants.js` (keys are lowercase full names) |
+| Countdown target date                  | `new Date(...)` in `src/components/Home.jsx`                         |
+| Photos                                 | `src/assets/` (Lineup loads everything in `src/assets/bach-trip/` automatically) |
+| Music                                  | mp3s in `src/assets/`, wired up in `MusicPlayer.jsx` and `Quiz.jsx`  |
+| Custom domain                          | `public/CNAME`                                                       |
+
+Adding a new event means updating all three lists in `weddingConstants.js`, `types.js` (`EventKey`), `docs/rsvp-data-model.*`, and the Google Sheet columns.
+
+---
+
+## Testing
+
+```bash
+npm test
+```
+
+- `src/api/test/rsvp.test.js`: Firestore and webhook logic, with Firebase mocked.
+- `src/components/test/`: RSVP modal behaviour: guest lookup, form validation, modal open/close, and the end-to-end flow. Shared fixtures are in `rsvpTestHelpers.js`.
+
+Tests run in jsdom (see `vite.config.js`) and never hit the real Firebase project.
+
+---
 
 ## Deployment
 
-The site deploys to GitHub Pages via the `gh-pages` package. The `predeploy` script automatically runs a production build before pushing.
+Pushing to **`main`** triggers [.github/workflows/deploy.yml](.github/workflows/deploy.yml). It installs dependencies with `npm ci` and runs `npm run deploy`, which builds and pushes `dist/` to the `gh-pages` branch. GitHub Pages serves that branch at the custom domain in `public/CNAME`.
 
-```bash
-npm run deploy
-```
+The workflow does not run tests or lint, so run `npm test` before merging. You can also deploy manually with `npm run deploy` if you have push access.
 
-This builds the project into `dist/` and pushes it to the `gh-pages` branch.
+---
 
-## Firebase Configuration
+## Known gotchas
 
-Firebase is used for Firestore (RSVP data) and Storage (gallery images). The `src/firebase_config.js` file initializes the Firebase app. Ensure your Firebase project has Firestore and Storage enabled, and update the config object with your project credentials before running locally.
+- **Local dev uses production Firebase.** Be careful when testing RSVPs or the guest admin.
+- **Webhook URLs are hard-coded** in `src/api/rsvp.js` and `src/components/RoommateForm.jsx`. If the Apps Script deployment changes, update them there.
+- **`src/firebase_config.js` has commented-out maintenance scripts** (duplicate-name and missing-guest checkers) that can be copied out for one-off data checks.
+- **Names are stored lowercase** and matched lowercase. Normalize before comparing.
