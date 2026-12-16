@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import WeddingLogistics from "../WeddingLogistics";
-import { makeSnap, makeDoc, fillStep1 } from "./rsvpTestHelpers";
+import { makeSnap, makeDoc, fillStep1, clickYes } from "./rsvpTestHelpers";
 
 vi.mock("react-confetti", () => ({ default: () => null }));
 vi.mock("react-use", () => ({
@@ -46,10 +46,9 @@ describe("RSVP flow — step routing", () => {
     mockLookupExistingRsvps.mockResolvedValue({});
 
     await fillStep1("John", "Doe");
+    await clickYes();
 
-    await waitFor(() =>
-      expect(screen.getByText(/party rsvp/i)).toBeInTheDocument(),
-    );
+    expect(await screen.findByText(/party rsvp/i)).toBeInTheDocument();
   });
 
   it("shows Thank You (Step 2) when guest already has an RSVP on file", async () => {
@@ -115,10 +114,9 @@ describe("RSVP flow — step routing", () => {
     mockLookupNamesByGuestIds.mockResolvedValue({ "gid-jane": "jane doe" });
 
     await fillStep1("John", "Doe");
+    await clickYes();
 
-    await waitFor(() =>
-      expect(screen.getByText(/john doe/i)).toBeInTheDocument(),
-    );
+    expect(await screen.findByText(/john doe/i)).toBeInTheDocument();
     expect(screen.getByDisplayValue(/jane doe/i)).toBeInTheDocument();
   });
 });

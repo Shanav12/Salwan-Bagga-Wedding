@@ -44,7 +44,7 @@ describe("RSVP modal — open and close", () => {
     openModal();
     expect(screen.getByPlaceholderText("First name")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Last name")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Phone number")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Phone number")).toBeNull();
   });
 
   it("closes the modal when Cancel is clicked", async () => {

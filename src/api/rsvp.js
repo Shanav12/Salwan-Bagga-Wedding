@@ -10,14 +10,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../firebase_config";
-/** @import { GuestDoc, RsvpDoc, MemberRsvpPayload } from "../types" */
 
-/**
- * @param {string} firstName
- * @param {string} lastName
- * @param {string} [parentGuestId]
- * @returns {Promise<string>}
- */
 export async function generateGuestId(firstName, lastName, parentGuestId = "") {
   const slug = `${firstName.trim().toLowerCase()}${lastName.trim().toLowerCase()}`;
   const seed = `wedding2026_${slug}_${parentGuestId}`;
@@ -35,11 +28,6 @@ export async function generateGuestId(firstName, lastName, parentGuestId = "") {
 const SHEETS_URL =
   "https://script.google.com/macros/s/AKfycbx6sbw27JRuqMk481UxFLnNEGG1ltgTVUSZmSIsUbGrTQgOeH1gtAQKIju8sdWEe52lnw/exec";
 
-/**
- * @param {string} firstName
- * @param {string} lastName
- * @returns {Promise<import("firebase/firestore").QuerySnapshot | null>}
- */
 export async function lookupGuest(firstName, lastName) {
   const fn = firstName.trim().toLowerCase();
   const ln = lastName.trim().toLowerCase();
@@ -58,10 +46,6 @@ export async function lookupGuest(firstName, lastName) {
   return null;
 }
 
-/**
- * @param {string[]} memberGuestIds
- * @returns {Promise<Record<string, RsvpDoc>>} map of guestId → rsvp data (doc ID equals guestId)
- */
 export async function lookupExistingRsvps(memberGuestIds) {
   const results = await Promise.all(
     memberGuestIds.map(async (guestId) => {
@@ -74,11 +58,6 @@ export async function lookupExistingRsvps(memberGuestIds) {
   return Object.fromEntries(results.filter(Boolean));
 }
 
-/**
- * @param {MemberRsvpPayload[]} memberRsvps
- * @param {boolean} [isDraft]
- * @returns {Promise<void>}
- */
 export async function saveRsvps(memberRsvps, isDraft = false) {
   await Promise.all(
     memberRsvps.map(async (rsvp) => {
@@ -88,23 +67,32 @@ export async function saveRsvps(memberRsvps, isDraft = false) {
   );
 }
 
-/**
- * @param {string} guestDocId - Firestore document id in the guests collection
- * @param {GuestDoc["partyMemberIds"]} partyMemberIdsArray
- * @returns {Promise<void>}
- */
-export async function updateGuestPartyMembers(guestDocId, partyMemberIdsArray) {
+export async function updateGuestPartyMembers(
+  guestDocId,
+  partyMemberIdsArray,
+  guestCount,
+) {
   await updateDoc(doc(db, "guests", guestDocId), {
     partyMemberIds: partyMemberIdsArray,
+    ...(guestCount ? { guestCount } : {}),
   });
 }
 
-/**
- * @param {string} guestId - used as both the lookup key and doc ID
- * @param {string} firstName
- * @param {string} lastName
- * @returns {Promise<void>}
- */
+export async function createGuest(firstName, lastName) {
+  const fn = firstName.trim().toLowerCase();
+  const ln = lastName.trim().toLowerCase();
+  const guestId = await generateGuestId(fn, ln, "");
+  await setDoc(doc(db, "guests", guestId), {
+    firstName: fn,
+    lastName: ln,
+    guestCount: 1,
+    partyMemberIds: [],
+    guestId,
+    parentGuestId: "",
+  });
+  return guestId;
+}
+
 export async function updateGuestMemberName(guestId, firstName, lastName) {
   await updateDoc(doc(db, "guests", guestId), {
     firstName: firstName.trim().toLowerCase(),
@@ -112,10 +100,6 @@ export async function updateGuestMemberName(guestId, firstName, lastName) {
   });
 }
 
-/**
- * @param {string[]} guestIds
- * @returns {Promise<Record<string, string>>} map of guestId → full name (lowercase)
- */
 export async function lookupNamesByGuestIds(guestIds) {
   const results = await Promise.all(
     guestIds.map(async (guestId) => {
@@ -131,13 +115,6 @@ export async function lookupNamesByGuestIds(guestIds) {
   return Object.fromEntries(results.filter(Boolean));
 }
 
-/**
- * @param {string} firstName
- * @param {string} lastName
- * @param {number} guestCount
- * @param {string} parentGuestId - guestId of the parent/primary guest this member belongs to
- * @returns {Promise<string>} the guestId (existing or newly created)
- */
 export async function upsertGuestForMember(
   firstName,
   lastName,
@@ -169,10 +146,6 @@ export async function upsertGuestForMember(
   return newGuestId;
 }
 
-/**
- * @param {object} payload
- * @returns {void}
- */
 export function notifyGoogleSheets(payload) {
   fetch(SHEETS_URL, {
     method: "POST",

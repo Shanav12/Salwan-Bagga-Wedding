@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import WeddingLogistics from "../WeddingLogistics";
-import { makeSnap, makeDoc, fillStep1 } from "./rsvpTestHelpers";
+import { makeSnap, makeDoc, fillStep1, clickYes } from "./rsvpTestHelpers";
 
 vi.mock("react-confetti", () => ({ default: () => null }));
 vi.mock("react-use", () => ({
@@ -39,14 +39,43 @@ describe("Guest lookup", () => {
     render(<WeddingLogistics />);
   });
 
-  it("shows an error when no guest is found", async () => {
-    mockLookupGuest.mockResolvedValue(null);
+  describe("guest not on the list", () => {
+    beforeEach(() => mockLookupGuest.mockResolvedValue(null));
 
-    await fillStep1("Ghost", "Person");
+    it("lets them RSVP instead of showing an error", async () => {
+      await fillStep1("Ghost", "Person");
+      await clickYes();
 
-    await waitFor(() =>
-      expect(screen.getByText(/can't be found/i)).toBeInTheDocument(),
-    );
+      expect(screen.queryByText(/can't be found/i)).toBeNull();
+      expect(await screen.findByText("Ghost Person")).toBeInTheDocument();
+    });
+
+    it("allows adding exactly one guest", async () => {
+      await fillStep1("Ghost", "Person");
+      await clickYes();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: /add guest/i }),
+      );
+
+      expect(
+        screen.getByPlaceholderText("Guest 2 Full Name"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /add guest/i })).toBeNull();
+      expect(
+        screen.getByText(/only 2 guests can be added/i),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("does not offer Add guest to guests on the list", async () => {
+    mockLookupGuest.mockResolvedValue(makeSnap([makeDoc({ guestCount: 2 })]));
+
+    await fillStep1("Sam", "Singh");
+    await clickYes();
+
+    await screen.findByText(/party rsvp/i);
+    expect(screen.queryByRole("button", { name: /add guest/i })).toBeNull();
   });
 
   it("passes the entered names to lookupGuest", async () => {
@@ -58,82 +87,14 @@ describe("Guest lookup", () => {
     expect(mockLookupGuest).toHaveBeenCalledWith("Jane", "Smith");
   });
 
-  it("uses the first doc when multiple docs exist but none have phoneNumber", async () => {
+  it("uses the first doc when multiple docs share a name", async () => {
     mockLookupGuest.mockResolvedValue(
       makeSnap([makeDoc({ guestCount: 2 }), makeDoc({ guestCount: 3 })]),
     );
 
     await fillStep1("Sam", "Singh");
+    await clickYes();
 
-    await waitFor(() =>
-      expect(screen.getByText(/party rsvp/i)).toBeInTheDocument(),
-    );
-  });
-
-  describe("phone disambiguation", () => {
-    it("prompts for phone when multiple docs have phoneNumber and none was entered", async () => {
-      mockLookupGuest.mockResolvedValue(
-        makeSnap([
-          makeDoc({ guestCount: 2, phoneNumber: "4155551234" }),
-          makeDoc({ guestCount: 1, phoneNumber: "6505559876" }),
-        ]),
-      );
-
-      await fillStep1("Sam", "Singh");
-
-      await waitFor(() =>
-        expect(
-          screen.getByText(/multiple guests share this name/i),
-        ).toBeInTheDocument(),
-      );
-      expect(mockLookupExistingRsvps).not.toHaveBeenCalled();
-    });
-
-    it("advances when phone matches a doc", async () => {
-      mockLookupGuest.mockResolvedValue(
-        makeSnap([
-          makeDoc({ guestCount: 2, phoneNumber: "4155551234" }),
-          makeDoc({ guestCount: 5, phoneNumber: "6505559876" }),
-        ]),
-      );
-
-      await fillStep1("Sam", "Singh", "6505559876");
-
-      await waitFor(() =>
-        expect(screen.getByText(/party rsvp/i)).toBeInTheDocument(),
-      );
-    });
-
-    it("shows an error when the entered phone matches no doc", async () => {
-      mockLookupGuest.mockResolvedValue(
-        makeSnap([
-          makeDoc({ guestCount: 2, phoneNumber: "4155551234" }),
-          makeDoc({ guestCount: 5, phoneNumber: "6505559876" }),
-        ]),
-      );
-
-      await fillStep1("Sam", "Singh", "9999999999");
-
-      await waitFor(() =>
-        expect(
-          screen.getByText(/phone number didn't match/i),
-        ).toBeInTheDocument(),
-      );
-    });
-
-    it("strips non-digits when comparing phone numbers", async () => {
-      mockLookupGuest.mockResolvedValue(
-        makeSnap([
-          makeDoc({ guestCount: 2, phoneNumber: "+1 (415) 555-1234" }),
-          makeDoc({ guestCount: 5, phoneNumber: "+1 (650) 555-9876" }),
-        ]),
-      );
-
-      await fillStep1("Sam", "Singh", "6505559876");
-
-      await waitFor(() =>
-        expect(screen.getByText(/party rsvp/i)).toBeInTheDocument(),
-      );
-    });
+    expect(await screen.findByText(/party rsvp/i)).toBeInTheDocument();
   });
 });

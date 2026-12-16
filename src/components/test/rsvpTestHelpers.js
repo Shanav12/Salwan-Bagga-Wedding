@@ -18,14 +18,13 @@ export function openModal() {
   fireEvent.click(screen.getByRole("button", { name: /rsvp form/i }));
 }
 
-export async function fillStep1(firstName, lastName, phone = "") {
+export async function fillStep1(firstName, lastName) {
   openModal();
   await userEvent.type(screen.getByPlaceholderText("First name"), firstName);
   await userEvent.type(screen.getByPlaceholderText("Last name"), lastName);
-  if (phone) {
-    fireEvent.change(screen.getByPlaceholderText("Phone number"), {
-      target: { value: phone },
-    });
-  }
   fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+}
+
+export async function clickYes() {
+  fireEvent.click(await screen.findByRole("button", { name: /^yes$/i }));
 }
